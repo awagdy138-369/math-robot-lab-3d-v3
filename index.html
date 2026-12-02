@@ -60,6 +60,7 @@ header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-be
     <p>made by Neymar Ahmed · Y1C</p>
   </div>
   <div class="tools">
+    <button id="car" type="button">🚗 Vehicle</button>
     <button id="music" type="button">🎵 Music: ON</button>
     <button id="read" type="button" title="Read the question">📣</button>
     <button id="talk" type="button" title="Robot voice on/off">🗣️</button>
@@ -383,79 +384,167 @@ function makeVehicle(spec) {
   const C = TF[spec.kind];
   const t = tfMats(C);
   const tyre = M(0x14151a, { roughness: 0.85, metalness: 0.05 });
+  const chrome = M(0xdfe5ee, { metalness: 0.95, roughness: 0.12 });
+  const redM = M(0xc4161c, { metalness: 0.5, roughness: 0.35 });
+  const blueM = M(0x1748ad, { metalness: 0.5, roughness: 0.35 });
+  const whiteM = M(0xf2f4f8, { metalness: 0.5, roughness: 0.3 });
   const v = new THREE.Group();
-  function wheel(x, y, z, r) {
-    cy(v, r, r, 0.2, tyre, x, y, z, [0, 0, Math.PI / 2], 16);
-    cy(v, r * 0.45, r * 0.45, 0.22, t.trim, x, y, z, [0, 0, Math.PI / 2], 12);
+  function ell(m, x, y, z, sx, sy, sz) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), m);
+    e.scale.set(sx, sy, sz); e.position.set(x, y, z); e.castShadow = true; v.add(e); return e;
   }
-  function wheels4(z1, z2, r) {
-    wheel(-0.55, r, z1, r); wheel(0.55, r, z1, r);
-    wheel(-0.55, r, z2, r); wheel(0.55, r, z2, r);
+  function wheel(x, y, z, r, w) {
+    cy(v, r, r, w || 0.22, tyre, x, y, z, [0, 0, Math.PI / 2], 18);
+    cy(v, r * 0.55, r * 0.55, (w || 0.22) + 0.03, chrome, x, y, z, [0, 0, Math.PI / 2], 14);
+    cy(v, r * 0.2, r * 0.2, (w || 0.22) + 0.05, t.dark, x, y, z, [0, 0, Math.PI / 2], 8);
+  }
+  function lamp(x, y, z, r, dir, color) {   // round headlight (dir 1 = front) with chrome ring
+    cy(v, r * 1.25, r * 1.25, 0.06, chrome, x, y, z - dir * 0.02, [Math.PI / 2, 0, 0], 16);
+    const g = cy(v, r, r, 0.08, glowMat(color || 0xfff3c0), x, y, z + dir * 0.03, [Math.PI / 2, 0, 0], 16); g.castShadow = false;
+  }
+  function tail(x, y, z, w, h) { bx(v, w, h, 0.06, glowMat(0xff2a2a), x, y, z).castShadow = false; }
+  function jet(o) {
+    bx(v, 0.7, 0.42, 2.6, o.body, 0, 0.55, 0);
+    cy(v, 0.02, 0.33, 1.1, o.nose, 0, 0.55, 1.8, [Math.PI / 2, 0, 0], 16);
+    ell(t.glass, 0, 0.82, 0.55, 0.19, 0.15, 0.55);
+    [-1, 1].forEach(s => {
+      bx(v, 0.3, 0.32, 1.0, o.body, s * 0.4, 0.45, 0.35);
+      bx(v, 0.26, 0.26, 0.06, t.dark, s * 0.4, 0.45, 0.88);
+      bx(v, 1.3, 0.06, 0.95, o.wing, s * 1.0, 0.45, -0.3, [0, -s * 0.5, 0]);
+      bx(v, 0.6, 0.05, 0.5, o.wing, s * 0.55, 0.5, -1.2, [0, -s * 0.35, 0]);
+      bx(v, 0.06, 0.8, 0.6, o.tail, s * 0.32, 1.0, -1.0, [0, 0, s * 0.18]);
+      cy(v, 0.15, 0.17, 0.7, t.dark, s * 0.25, 0.5, -1.4, [Math.PI / 2, 0, 0], 14);
+      const f = cy(v, 0.12, 0.12, 0.05, glowMat(0xff7a1f), s * 0.25, 0.5, -1.77, [Math.PI / 2, 0, 0], 14); f.castShadow = false;
+      cy(v, 0.03, 0.03, 0.3, t.trim, s * 0.28, 0.22, 0.6); wheel(s * 0.28, 0.12, 0.6, 0.12, 0.08);
+    });
+    cy(v, 0.03, 0.03, 0.3, t.trim, 0, 0.22, 1.2); wheel(0, 0.12, 1.2, 0.1, 0.08);
+    bx(v, 0.2, 0.04, 0.6, o.stripe, 0, 0.77, -0.3);
   }
   const type = spec.vehicle;
-  if (type === 'truck') {
-    bx(v, 1.04, 0.32, 2.3, t.legs, 0, 0.36, -0.1);
-    bx(v, 1.0, 0.72, 0.95, t.body, 0, 0.72, 0.75);
-    bx(v, 0.9, 0.34, 0.06, t.glass, 0, 0.82, 1.2, [-0.3, 0, 0]);
-    bx(v, 1.0, 0.56, 1.2, t.trim, 0, 0.62, -0.65);
-    [-1, 1].forEach(s => cy(v, 0.05, 0.05, 0.7, t.trim, s * 0.4, 1.15, 0.42));
-    wheel(-0.55, 0.24, 0.85, 0.24); wheel(0.55, 0.24, 0.85, 0.24);
-    wheel(-0.55, 0.24, -0.35, 0.24); wheel(0.55, 0.24, -0.35, 0.24);
-    wheel(-0.55, 0.24, -0.95, 0.24); wheel(0.55, 0.24, -0.95, 0.24);
-  } else if (type === 'car') {
-    bx(v, 1.05, 0.34, 2.2, t.body, 0, 0.38, 0);
-    bx(v, 0.86, 0.3, 1.05, t.glass, 0, 0.66, -0.1);
-    bx(v, 1.07, 0.1, 0.45, t.dark, 0, 0.5, 0.8);
-    bx(v, 1.07, 0.1, 0.3, t.dark, 0, 0.5, -0.95);
-    wheels4(0.72, -0.72, 0.24);
-  } else if (type === 'racecar') {
-    bx(v, 1.0, 0.3, 2.3, t.body, 0, 0.34, 0);
-    bx(v, 0.7, 0.24, 0.9, t.glass, 0, 0.58, 0.1);
-    bx(v, 0.3, 0.12, 2.32, t.accent, 0, 0.46, 0);
-    bx(v, 1.1, 0.08, 0.4, t.accent, 0, 0.62, -1.0);
-    [-1, 1].forEach(s => bx(v, 0.08, 0.2, 0.1, t.dark, s * 0.4, 0.5, -1.0));
-    wheels4(0.78, -0.72, 0.22);
-  } else if (type === 'pickup') {
-    bx(v, 1.05, 0.4, 2.2, t.body, 0, 0.4, 0);
-    bx(v, 1.0, 0.5, 0.9, t.body, 0, 0.78, 0.55);
-    bx(v, 0.9, 0.3, 0.06, t.glass, 0, 0.86, 1.0, [-0.3, 0, 0]);
-    bx(v, 1.0, 0.3, 1.0, t.dark, 0, 0.7, -0.6);
-    wheels4(0.78, -0.75, 0.26);
-  } else if (type === 'ambulance') {
-    bx(v, 1.05, 0.9, 1.7, t.body, 0, 0.66, -0.35);
-    bx(v, 1.0, 0.5, 0.75, t.body, 0, 0.45, 0.85);
-    bx(v, 0.9, 0.3, 0.06, t.glass, 0, 0.74, 1.2, [-0.3, 0, 0]);
-    bx(v, 1.07, 0.16, 1.72, t.accent, 0, 0.62, -0.35);
-    bx(v, 0.2, 0.12, 0.3, glowMat(0xff3b30), -0.2, 1.18, 0.28).castShadow = false;
-    bx(v, 0.2, 0.12, 0.3, glowMat(0x35c8ff), 0.2, 1.18, 0.28).castShadow = false;
-    wheels4(0.75, -0.85, 0.26);
+  if (type === 'truck') {        // Optimus Prime: long-nose semi cab with chrome stacks
+    bx(v, 1.0, 0.3, 3.3, t.dark, 0, 0.42, -0.2);
+    bx(v, 0.82, 0.6, 1.1, t.body, 0, 0.88, 1.0);
+    bx(v, 1.02, 0.2, 1.2, t.legs, 0, 0.6, 1.0);
+    bx(v, 0.76, 0.62, 0.07, chrome, 0, 0.88, 1.58);
+    [-0.24, -0.08, 0.08, 0.24].forEach(x => bx(v, 0.04, 0.54, 0.09, t.dark, x, 0.88, 1.6));
+    bx(v, 1.0, 0.14, 0.14, chrome, 0, 0.5, 1.62);
+    lamp(-0.4, 0.98, 1.6, 0.11, 1); lamp(0.4, 0.98, 1.6, 0.11, 1);
+    bx(v, 0.98, 1.0, 0.95, t.body, 0, 1.08, -0.1);
+    bx(v, 0.9, 0.42, 0.06, t.glass, 0, 1.3, 0.38, [-0.22, 0, 0]);
+    bx(v, 1.0, 0.36, 0.6, t.glass, 0, 1.3, -0.1);
+    bx(v, 0.98, 0.9, 0.7, t.body, 0, 1.03, -0.88);
+    [-1, 1].forEach(s => {
+      bx(v, 0.04, 0.16, 1.6, redM, s * 0.5, 0.78, -0.4);
+      [0, 1, 2].forEach(i => bx(v, 0.05, 0.1, 0.34, glowMat(0xffb02e), s * 0.52, 0.66 + i * 0.0, 1.0 - i * 0.28, [0, 0, 0]));
+      cy(v, 0.05, 0.05, 1.5, chrome, s * 0.48, 1.7, -0.45, [0, 0, 0], 10);
+      cy(v, 0.08, 0.08, 0.06, chrome, s * 0.48, 2.46, -0.45, [0, 0, 0], 10);
+      cy(v, 0.15, 0.15, 0.9, chrome, s * 0.56, 0.52, -0.2, [Math.PI / 2, 0, 0], 14);
+      bx(v, 0.14, 0.1, 0.12, t.dark, s * 0.56, 1.35, 0.5);
+    });
+    [0, 1, 2].forEach(i => bx(v, 0.14, 0.05, 0.1, glowMat(0xffb02e), -0.3 + i * 0.3, 1.62, 0.2).castShadow = false);
+    bx(v, 0.8, 0.07, 0.7, t.dark, 0, 0.62, -1.5);
+    [-1, 1].forEach(s => tail(s * 0.4, 0.8, -1.25, 0.14, 0.18));
+    [1.1, -0.35, -1.0].forEach(z => { wheel(-0.58, 0.3, z, 0.3, 0.26); wheel(0.58, 0.3, z, 0.3, 0.26); });
+  } else if (type === 'car') {    // Bumblebee: VW Beetle
+    ell(t.body, 0, 0.58, 0, 0.55, 0.36, 1.2);
+    ell(t.body, 0, 0.92, -0.1, 0.46, 0.3, 0.62);
+    bx(v, 0.8, 0.26, 0.05, t.glass, 0, 0.92, 0.45, [-0.45, 0, 0]);
+    bx(v, 0.8, 0.22, 0.05, t.glass, 0, 0.9, -0.66, [0.5, 0, 0]);
+    bx(v, 0.94, 0.2, 0.62, t.glass, 0, 0.93, -0.1);
+    [-1, 1].forEach(s => {
+      ell(t.body, s * 0.5, 0.5, 0.82, 0.2, 0.26, 0.42);
+      ell(t.body, s * 0.5, 0.5, -0.82, 0.2, 0.26, 0.45);
+      lamp(s * 0.36, 0.68, 1.05, 0.11, 1);
+      tail(s * 0.34, 0.66, -1.17, 0.14, 0.1);
+      bx(v, 0.04, 0.05, 1.7, t.dark, s * 0.46, 0.44, 0);
+      cy(v, 0.02, 0.02, 0.18, chrome, s * 0.5, 0.88, 0.45);
+    });
+    bx(v, 0.94, 0.09, 0.12, chrome, 0, 0.36, 1.2); bx(v, 0.94, 0.09, 0.12, chrome, 0, 0.36, -1.2);
+    [-0.1, 0.1].forEach(x => bx(v, 0.07, 0.02, 1.6, t.dark, x, 0.935, 0.1));
+    wheel(-0.55, 0.24, 0.8, 0.24); wheel(0.55, 0.24, 0.8, 0.24); wheel(-0.55, 0.24, -0.82, 0.24); wheel(0.55, 0.24, -0.82, 0.24);
+  } else if (type === 'racecar') {   // Jazz: Martini-style Porsche 935 race car
+    bx(v, 1.0, 0.3, 2.4, whiteM, 0, 0.38, 0);
+    bx(v, 0.96, 0.16, 0.9, whiteM, 0, 0.36, 1.1, [0.14, 0, 0]);
+    ell(t.glass, 0, 0.64, 0.05, 0.38, 0.2, 0.55);
+    bx(v, 0.8, 0.12, 0.9, whiteM, 0, 0.6, -0.55);
+    [-1, 1].forEach(s => {
+      bx(v, 0.24, 0.3, 1.0, whiteM, s * 0.58, 0.44, -0.68);
+      ell(whiteM, s * 0.38, 0.52, 1.18, 0.14, 0.1, 0.18);
+      lamp(s * 0.38, 0.54, 1.34, 0.1, 1);
+      bx(v, 0.07, 0.02, 2.2, s < 0 ? blueM : redM, s * 0.1, 0.545, 0.1);
+      bx(v, 0.05, 0.02, 2.2, whiteM, s * 0.2, 0.545, 0.1);
+      bx(v, 0.05, 0.3, 0.35, whiteM, s * 0.5, 0.82, -1.15);
+      cy(v, 0.04, 0.04, 0.6, chrome, s * 0.62, 0.3, -1.0, [Math.PI / 2, 0, 0], 8);
+      tail(s * 0.38, 0.5, -1.22, 0.16, 0.1);
+    });
+    bx(v, 1.3, 0.07, 0.4, redM, 0, 0.98, -1.15);
+    bx(v, 1.3, 0.025, 0.4, blueM, 0, 1.0, -1.15);
+    bx(v, 0.9, 0.06, 0.2, t.dark, 0, 0.26, 1.55);
+    wheel(-0.52, 0.24, 0.85, 0.24, 0.24); wheel(0.52, 0.24, 0.85, 0.24, 0.24);
+    wheel(-0.58, 0.27, -0.85, 0.27, 0.32); wheel(0.58, 0.27, -0.85, 0.27, 0.32);
+  } else if (type === 'pickup') {   // Ironhide: red Nissan-style van with bull bar
+    bx(v, 1.1, 0.78, 1.9, t.body, 0, 0.8, -0.3);
+    bx(v, 1.08, 0.45, 0.75, t.body, 0, 0.55, 1.0);
+    bx(v, 0.96, 0.34, 0.06, t.glass, 0, 0.98, 0.72, [-0.35, 0, 0]);
+    bx(v, 1.12, 0.3, 1.3, t.glass, 0, 1.0, -0.35);
+    bx(v, 1.12, 0.12, 2.5, whiteM, 0, 0.62, 0.0);
+    bx(v, 0.7, 0.2, 0.05, t.dark, 0, 0.5, 1.4);
+    bx(v, 1.0, 0.1, 0.12, chrome, 0, 0.32, 1.45);
+    bx(v, 0.8, 0.07, 0.07, chrome, 0, 0.7, 1.46);
+    [-1, 1].forEach(s => { lamp(s * 0.38, 0.68, 1.4, 0.1, 1); tail(s * 0.44, 0.8, -1.26, 0.12, 0.3); bx(v, 0.05, 0.05, 0.4, chrome, s * 0.4, 0.5, 1.5); cy(v, 0.03, 0.03, 0.2, t.dark, s * 0.58, 1.1, 0.7); });
+    bx(v, 1.0, 0.05, 1.5, t.dark, 0, 1.22, -0.3);
+    wheels4(0.9, -0.85, 0.27);
+  } else if (type === 'ambulance') {  // Ratchet: ambulance
+    bx(v, 1.1, 1.0, 1.75, whiteM, 0, 0.92, -0.45);
+    bx(v, 1.06, 0.56, 0.85, whiteM, 0, 0.62, 1.0);
+    bx(v, 0.96, 0.32, 0.06, t.glass, 0, 0.95, 1.2, [-0.3, 0, 0]);
+    bx(v, 1.12, 0.3, 0.6, t.glass, 0, 0.96, 0.95);
+    bx(v, 1.13, 0.16, 2.7, redM, 0, 0.64, 0.0);
+    [-1, 1].forEach(s => {
+      bx(v, 0.03, 0.44, 0.13, redM, s * 0.56, 1.05, -0.5); bx(v, 0.03, 0.13, 0.44, redM, s * 0.56, 1.05, -0.5);
+    });
+    bx(v, 0.8, 0.16, 0.28, redM, 0, 1.48, 0.1);
+    bx(v, 0.38, 0.16, 0.3, glowMat(0xff3b30), -0.28, 1.56, 0.1).castShadow = false;
+    bx(v, 0.38, 0.16, 0.3, glowMat(0x35c8ff), 0.28, 1.56, 0.1).castShadow = false;
+    bx(v, 0.7, 0.2, 0.05, t.dark, 0, 0.5, 1.45);
+    bx(v, 1.0, 0.1, 0.12, chrome, 0, 0.32, 1.5);
+    [-1, 1].forEach(s => { lamp(s * 0.4, 0.68, 1.43, 0.1, 1); tail(s * 0.44, 0.85, -1.33, 0.12, 0.4); });
+    wheels4(0.95, -0.85, 0.27);
   } else if (type === 'jet') {
-    bx(v, 0.72, 0.44, 2.3, t.body, 0, 0.5, 0);
-    bx(v, 0.5, 0.3, 0.5, t.body, 0, 0.48, 1.35);
-    bx(v, 0.5, 0.2, 0.7, t.glass, 0, 0.76, 0.7);
+    if (spec.kind === 'jetfire') jet({ body: whiteM, nose: redM, wing: whiteM, tail: blueM, stripe: redM });
+    else if (spec.kind === 'starscream') jet({ body: t.body, nose: t.dark, wing: t.body, tail: t.accent, stripe: t.accent });
+    else jet({ body: t.body, nose: t.dark, wing: t.legs, tail: t.accent, stripe: t.trim });
+  } else if (type === 'tank') {       // Megatron: heavy tank
+    bx(v, 1.25, 0.4, 2.0, t.body, 0, 0.5, 0);
+    bx(v, 1.0, 0.12, 0.7, t.legs, 0, 0.76, 0.9, [-0.3, 0, 0]);
     [-1, 1].forEach(s => {
-      bx(v, 1.15, 0.08, 0.85, t.accent, s * 0.85, 0.42, -0.35, [0, -s * 0.45, 0]);
-      bx(v, 0.08, 0.5, 0.5, t.accent2, s * 0.28, 0.9, -1.0);
-      cy(v, 0.13, 0.15, 0.55, t.dark, s * 0.28, 0.45, -1.25, [Math.PI / 2, 0, 0]);
+      bx(v, 0.4, 0.5, 2.3, t.dark, s * 0.78, 0.36, 0);
+      bx(v, 0.42, 0.1, 2.32, t.trim, s * 0.78, 0.62, 0);
+      for (let i = 0; i < 5; i++) cy(v, 0.17, 0.17, 0.44, tyre, s * 0.78, 0.26, -0.85 + i * 0.42, [0, 0, Math.PI / 2], 12);
+      bx(v, 0.1, 0.22, 1.9, t.legs, s * 0.98, 0.62, 0);
     });
-  } else if (type === 'tank') {
-    bx(v, 1.25, 0.42, 1.9, t.body, 0, 0.45, 0);
-    [-1, 1].forEach(s => {
-      bx(v, 0.36, 0.5, 2.0, t.dark, s * 0.72, 0.32, 0);
-      bx(v, 0.38, 0.14, 2.02, t.trim, s * 0.72, 0.55, 0);
-    });
-    bx(v, 0.75, 0.34, 0.85, t.legs, 0, 0.82, -0.25);
-    cy(v, 0.07, 0.08, 1.1, t.dark, 0, 0.86, 0.65, [Math.PI / 2, 0, 0]);
-    bx(v, 0.3, 0.12, 0.3, t.trim, 0, 1.05, -0.4);
-  } else { // van
-    bx(v, 1.05, 0.62, 2.1, t.body, 0, 0.5, 0);
-    bx(v, 1.06, 0.24, 1.15, t.glass, 0, 0.7, 0.25);
-    bx(v, 0.9, 0.28, 0.06, t.glass, 0, 0.66, 1.05, [-0.35, 0, 0]);
-    bx(v, 1.07, 0.12, 0.5, t.trim, 0, 0.3, 0.95);
-    wheels4(0.72, -0.72, 0.24);
+    cy(v, 0.46, 0.5, 0.3, t.body, 0, 0.9, -0.15, [0, 0, 0], 20);
+    bx(v, 0.85, 0.3, 0.9, t.body, 0, 1.15, -0.15);
+    cy(v, 0.09, 0.1, 1.5, t.dark, 0, 1.15, 0.95, [Math.PI / 2, 0, 0], 12);
+    cy(v, 0.14, 0.14, 0.2, t.trim, 0, 1.15, 1.7, [Math.PI / 2, 0, 0], 12);
+    cy(v, 0.17, 0.17, 0.1, t.dark, 0, 1.36, -0.4, [0, 0, 0], 12);
+    bx(v, 0.08, 0.08, 0.08, glowMat(0xff3b30), 0, 1.32, 0.3).castShadow = false;
+  } else {                              // Soundwave: microcassette recorder
+    bx(v, 1.5, 0.38, 1.0, t.body, 0, 0.45, 0);
+    bx(v, 1.35, 0.06, 0.62, t.dark, 0, 0.66, -0.12);
+    [-0.35, 0.35].forEach(x => { cy(v, 0.2, 0.2, 0.05, whiteM, x, 0.7, -0.12, [0, 0, 0], 18); cy(v, 0.07, 0.07, 0.06, t.dark, x, 0.72, -0.12, [0, 0, 0], 10); });
+    bx(v, 1.1, 0.03, 0.2, t.trim, 0, 0.67, 0.38);
+    [-0.5, -0.25, 0, 0.25, 0.5].forEach(x => bx(v, 0.16, 0.1, 0.14, x === 0.5 ? redM : t.trim, x, 0.66, 0.43));
+    [-1, 1].forEach(s => { cy(v, 0.1, 0.1, 0.05, t.trim, s * 0.55, 0.45, 0.51, [Math.PI / 2, 0, 0], 12); });
+    bx(v, 0.5, 0.2, 0.05, glowMat(0xd9a400), 0, 0.5, 0.52).castShadow = false;
+    [-1, 1].forEach(s => bx(v, 0.12, 0.1, 0.9, t.dark, s * 0.4, 0.22, 0));
   }
-  v.scale.set(0.8, 0.8, 0.8);
-  return v;
+  function wheels4(z1, z2, r) { wheel(-0.58, r, z1, r); wheel(0.58, r, z1, r); wheel(-0.58, r, z2, r); wheel(0.58, r, z2, r); }
+  const outer = new THREE.Group();
+  const k = { truck: 1.0, car: 1.35, racecar: 1.3, pickup: 1.2, ambulance: 1.2, jet: 1.25, tank: 1.2 }[type] || 1.5;
+  v.scale.set(k, k, k);
+  outer.add(v);
+  return outer;
 }
 
 /* -------- transformation animation -------- */
@@ -469,6 +558,7 @@ function sfxTransform() {
 }
 function morph(toVehicle, done) {
   if (morphing || !robotGroup || !vehicleGroup) { if (done) done(); return; }
+  if (toVehicle === vehicleGroup.visible) { if (done) done(); return; }
   morphing = true;
   sfxTransform();
   const from = toVehicle ? robotGroup : vehicleGroup;
@@ -1043,6 +1133,7 @@ function newRobotOnStage(removeOld) {
   vehicleGroup.position.set(0, 0.35, 0);
   vehicleGroup.visible = false;
   if (worldGroup) worldGroup.add(vehicleGroup);
+  if (score % 5 === 0) { vehicleGroup.visible = true; robotGroup.visible = false; }
   // parts already earned for this robot (used by ?score= preview)
   const have = score % 5;
   for (let i = 0; i < have; i++) { robotParts[i].visible = true; robotParts[i].scale.set(1, 1, 1); partAnim[i] = 1; }
@@ -1333,6 +1424,7 @@ function choose(value, button) {
     sfxCheer();
     if (typeof THREE !== 'undefined' && scene) addPartVisual(partIndex);
     celebrateMax = 0.9; celebrating = 0.9;
+    if (vehicleGroup && vehicleGroup.visible && !morphing) morph(false);
     byId('message').textContent = PRAISES[random(0, PRAISES.length - 1)] + ' New part! ⚡';
     robotSay(CHEERS[random(0, CHEERS.length - 1)], false);
     dashboard();
@@ -1348,6 +1440,7 @@ function readQuestion() {
 }
 
 /* ---------------- WIRE UP ---------------- */
+byId('car').onclick = () => { if (morphing || !vehicleGroup) return; morph(!vehicleGroup.visible); };
 byId('music').onclick = () => { if (musicOn) stopMusic(); else startMusic(); };
 byId('read').onclick = readQuestion;
 byId('read').hidden = !('speechSynthesis' in window);
